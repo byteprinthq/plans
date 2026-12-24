@@ -3,6 +3,8 @@
 You decide, for each extension, which eggs get it and how much of it. A Rust server does not show "Proxy network"; a small plan may make one address,
 a large one ten.
 
+Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+
 ![All extensions, each with how many eggs it is open for](art/page.webp)
 
 ## What you get
@@ -132,11 +134,14 @@ Every extension then works as before. Remove it while it is switched on: a switc
 
 [CONTRACT.md](CONTRACT.md): a `plans.json`, two shared files and a few lines.
 
-By Zrzur.
+## Made by Zrzur
+
+This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
 
-[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 Zrzur. In plain words (the licence itself is what counts):
+[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 [Zrzur](https://zrzur.com). In plain words (the licence itself is what counts):
 
 - You may use it for free, also on a panel you earn money with.
 - You may read the code, change it for yourself, and send changes back.
