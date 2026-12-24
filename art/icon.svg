@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- An egg cut into three layers, each given its own measure. -->
+  <clipPath id="egg">
+    <path d="M256 36C160 36 76 196 76 304c0 106 80 172 180 172s180-66 180-172C436 196 352 36 256 36z"/>
+  </clipPath>
+  <g clip-path="url(#egg)">
+    <rect x="0" y="0" width="512" height="170" fill="#f2a33c"/>
+    <rect x="0" y="202" width="512" height="130" fill="#2fa58b"/>
+    <rect x="0" y="364" width="512" height="148" fill="#3d6fd1"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+{ "version": 1, "games": ["minecraft-java"], "closing": "stays",
+  "limits": {
+    "names": { "type": "number", "min": 0, "max": 100, "default": 1, "unit": "" },
+    "upload": { "type": "number", "min": 0, "max": 1000000, "default": 0, "unit": "MB", "none": 0 },
+    "kinds": { "type": "choices", "of": ["plugins", "mods", "modpacks"], "default": ["plugins", "mods", "modpacks"] },
+    "wake": { "type": "switch", "default": true } } }

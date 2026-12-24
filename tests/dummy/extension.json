@@ -1,0 +1,19 @@
+{
+  "id": "plansdummy",
+  "name": "Plans dummy",
+  "version": "1.0.0",
+  "author": "Zrzur",
+  "license": "MIT",
+  "description": "A stand-in for the tests of Plans. Not for a real panel.",
+  "provider": "PlansDummy\\DummyProvider",
+  "autoload": { "PlansDummy\\": "php/" },
+  "requires": { "panel": "^2.0", "php": "^8.3", "sdk": "^2.0" },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "plnd",
+    "screens": [
+      { "id": "main", "area": "server", "path": "plansdummy", "nav": { "label": "Dummy", "icon": "box", "order": 99 }, "when": { "runtime": true } }
+    ]
+  }
+}

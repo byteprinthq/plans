@@ -1,0 +1,41 @@
+{
+  "id": "plans",
+  "name": "Plans",
+  "version": "1.0.0",
+  "author": "Zrzur",
+  "license": "PolyForm-Perimeter-1.0.0",
+  "icon": "art/icon.png",
+  "description": "Decide for each extension which games get it and how much of it. If you remove it, every extension works as it did before.",
+  "provider": "Plans\\PlansProvider",
+  "autoload": {
+    "Plans\\": "php/"
+  },
+  "requires": {
+    "panel": "^2.0",
+    "php": "^8.3",
+    "sdk": "^2.0"
+  },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "plansx",
+    "screens": [
+      {
+        "id": "admin",
+        "area": "admin",
+        "path": "plans",
+        "nav": {
+          "label": "Plans",
+          "icon": "clipboard-check",
+          "order": 54
+        }
+      }
+    ]
+  },
+  "keywords": [
+    "plans",
+    "eggs",
+    "games",
+    "limits"
+  ]
+}

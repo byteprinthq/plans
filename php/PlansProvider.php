@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Plans;
+
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Translation\FileLoader;
+use Pterodactyl\Events\Extensions\ExtensionRemoved;
+use Pterodactyl\Extensions\ExtensionProvider;
+use Pterodactyl\Models\Egg;
+use Pterodactyl\Models\Server;
+use Pterodactyl\Models\User;
+
+final class PlansProvider extends ExtensionProvider
+{
+    public function boot(): void
+    {
+        $this->loadExtensionTranslations();
+        $loader = $this->app->make('translator')->getLoader();
+        if ($loader instanceof FileLoader) {
+            $loader->addPath($this->extensionPath('resources', 'activity'));
+        }
+        $this->registerApiRoutes();
+        // The menu of every server asks this: it goes along with the panel's own answer.
+        Along::with($this->id(), fn (User $user, Server $server): array => ['closed' => Plans::closed($server)]);
+        $this->registerFields(Egg::class, EggFields::class);
+
+        // Closed means closed: the routes of the other extensions on a server answer 403, whoever asks.
+        Event::listen(function (RouteMatched $event): void {
+            if (preg_match('#^api/client/servers/\{server\}/extensions/([a-z][a-z0-9-]*)(/|$)#', $event->route->uri(), $found) && $found[1] !== 'plans') {
+                $guard = Guard::class.':'.$found[1];
+                if (! in_array($guard, $event->route->middleware(), true)) {
+                    $event->route->middleware($guard);
+                }
+            }
+        });
+
+        Egg::saved(static fn () => Books::changed());
+        Egg::deleted(static fn () => Books::changed());
+        Event::listen(static function (ExtensionRemoved $removed): void {
+            if ($removed->identifier === 'plans') {
+                Schema::dropIfExists('plansx_books');
+                DB::table('migrations')->where('migration', '2026_12_23_000000_create_plansx_tables')->delete();
+            }
+            Books::changed();
+        });
+    }
+}
