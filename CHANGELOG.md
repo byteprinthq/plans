@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+- Every page of the panel starts faster: the addresses of Plans are only read when somebody asks for them
+- The README says that an administrator still finds Players for a game described there, also while it is closed
+- The release page has a picture: the table of games and extensions
+
 ## 2.0.0
 
 - One table of games, eggs and extensions as the first page: automatic, open or closed with a press, for one egg, a game, or all eggs of an extension.

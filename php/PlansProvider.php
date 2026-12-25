@@ -25,7 +25,10 @@ final class PlansProvider extends ExtensionProvider
         if ($loader instanceof FileLoader) {
             $loader->addPath($this->extensionPath('resources', 'activity'));
         }
-        $this->registerApiRoutes();
+        // Only for our own addresses: routes nobody asks for make every page of the panel slower.
+        if (OwnRoutes::needed($this->id())) {
+            $this->registerApiRoutes();
+        }
         // The menu of every server asks this: it goes along with the panel's own answer.
         Along::with($this->id(), fn (User $user, Server $server): array => Plans::here($server, $user));
         $this->registerFields(Egg::class, EggFields::class);

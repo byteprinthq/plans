@@ -85,6 +85,8 @@ Hidden only leaves the menu and the search: whoever has the address still gets i
 
 A closed extension loses its menu entry, and every one of its pages' requests on that server is answered with 403, for everybody, administrators
 included. Extensions made to work with Plans hide the entry; an extension of another maker keeps its entry, and opening it is refused.
+One exception: for a game that was described in [Players](https://github.com/byteprinthq/players) itself, an administrator still finds Players in
+that server's menu, and the page says where to open it.
 What already exists (a backup, an address) stays; only new things are refused. Account pages, scheduled jobs and the like are each extension's own
 to check: those made for Plans do.
 
