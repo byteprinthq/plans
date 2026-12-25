@@ -7,7 +7,7 @@ import { useWords } from '../words';
 
 /** A plan for each game found on this panel, shown before anything is saved. */
 export default function Suggest({ data, onClose, onSaved }: { data: Overview; onClose: () => void; onSaved: (versions: Record<string, number>) => unknown }) {
-    const { t } = useWords();
+    const { t, comma } = useWords();
     const games = [...new Set(data.eggs.map((egg) => egg.game))].filter((game) => game !== 'other').sort((a, b) => t(`game_${a}`).localeCompare(t(`game_${b}`)));
     const eggsOf = (game: string) => data.eggs.filter((egg) => egg.game === game);
     // Suggested where there is something to set: the extensions with limits.
@@ -70,7 +70,7 @@ export default function Suggest({ data, onClose, onSaved }: { data: Overview; on
                         <Tick key={game} checked={chosen.includes(game)} onChange={(on) => setChosen(on ? [...chosen, game] : chosen.filter((one) => one !== game))}>
                             {t(`game_${game}`)}
                             <span className='plansx-quiet plansx:block plansx:text-xs'>
-                                <bdi>{eggsOf(game).map((egg) => egg.name).join(', ')}</bdi>
+                                <bdi>{eggsOf(game).map((egg) => egg.name).join(comma)}</bdi>
                             </span>
                         </Tick>
                     ))}
@@ -88,7 +88,7 @@ export default function Suggest({ data, onClose, onSaved }: { data: Overview; on
                         return (
                             <Tick key={one.id} checked={extensions.includes(one.id)} onChange={(on) => setExtensions(on ? [...extensions, one.id] : extensions.filter((id) => id !== one.id))}>
                                 <bdi>{one.name}</bdi>
-                                {made && <span className='plansx-quiet plansx:block plansx:text-xs'>{made.map((plan) => t(`game_${plan.game}`)).join(', ')}</span>}
+                                {made && <span className='plansx-quiet plansx:block plansx:text-xs'>{made.map((plan) => t(`game_${plan.game}`)).join(comma)}</span>}
                             </Tick>
                         );
                     })}

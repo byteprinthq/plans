@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Translation\FileLoader;
 use Pterodactyl\Events\Extensions\ExtensionRemoved;
+use Pterodactyl\Events\Extensions\ExtensionRemoving;
 use Pterodactyl\Extensions\ExtensionProvider;
 use Pterodactyl\Models\Egg;
 use Pterodactyl\Models\Server;
@@ -26,7 +27,7 @@ final class PlansProvider extends ExtensionProvider
         }
         $this->registerApiRoutes();
         // The menu of every server asks this: it goes along with the panel's own answer.
-        Along::with($this->id(), fn (User $user, Server $server): array => ['closed' => Plans::closed($server)]);
+        Along::with($this->id(), fn (User $user, Server $server): array => Plans::here($server, $user));
         $this->registerFields(Egg::class, EggFields::class);
 
         // Closed means closed: the routes of the other extensions on a server answer 403, whoever asks.
@@ -40,7 +41,14 @@ final class PlansProvider extends ExtensionProvider
         });
 
         Egg::saved(static fn () => Books::changed());
-        Egg::deleted(static fn () => Books::changed());
+        Egg::deleted(static fn (Egg $egg) => Books::gone("@look:e:$egg->id"));
+        Server::deleted(static fn (Server $server) => Books::gone("@look:s:$server->id", false));
+        // When the panel says that it is removed, the files are gone already: what clears up is read before.
+        Event::listen(static function (ExtensionRemoving $removing): void {
+            if ($removing->manifest->id === 'plans') {
+                array_map(class_exists(...), [Books::class]);
+            }
+        });
         Event::listen(static function (ExtensionRemoved $removed): void {
             if ($removed->identifier === 'plans') {
                 Schema::dropIfExists('plansx_books');

@@ -1,91 +1,85 @@
 # Plans
 
-You decide, for each extension, which eggs get it and how much of it. A Rust server does not show "Proxy network"; a small plan may make one address,
-a large one ten.
+You decide, for every egg, which extensions are there and how they appear in the menu, and how much of each. A Rust server does not show "Proxy network";
+a small plan may make one address, a large one ten.
 
 Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
 
-![All extensions, each with how many eggs it is open for](art/page.webp)
+![The table: games and eggs down, extensions across, a dot in every cell](art/table.webp)
 
 ## What you get
 
-- **Plans per extension.** A plan holds one or many eggs and says: automatic, open or closed, and how much (numbers, lists, switches that the extension
-  declares). Eggs are chosen with search and "all of this game". Everything else falls under "All other eggs".
-- **One plan for many extensions.** Choose the eggs once, tick the extensions, save.
-- **Suggest plans.** One plan for each game found on your panel, shown before anything is saved.
-- **Exceptions** for single servers.
-- **Eggs.** Every egg with its recognised game (you can correct it, also on the egg's own page) and what it gets from each extension.
-- **Look up a server.** Each extension, open or not, and the reason in words.
-- **A way back.** Undo the last change; export everything to a file and read it on another panel (eggs are matched by their id or name).
+- **One table.** Games and their eggs down, extensions across. A press makes a cell closed, open or automatic; a whole game, egg or extension goes at once.
+  Search, "same as another egg", and on a phone one egg with its list.
+- **How each appears.** Shown or hidden, a name of your own in each language, an icon, the order, the place (tab of the game, entry of its own, only by
+  search) and who sees it: everybody on the server, the owner and administrators, or only administrators. For all servers, a game, an egg or one server;
+  the nearest counts, field by field, and the page says where a value comes from.
+- **What people see.** The menu of such a server beside your work, for a helper, the owner or an administrator, changing while you work.
+- **Sensible from the start.** A new egg gets by itself what is made for its game. "Suggest for all eggs" shows what it would change before you take it.
+  A yellow dot marks what is open although it is not made for the game.
+- **Plans and limits.** How much an egg gets of an extension: numbers, lists and switches that the extension declares.
+- **Single servers.** What a server gets, why in words, and something of its own if you wish.
+- **A way back.** One step back before saving, undo after it. Everything in one file, to read on another panel (eggs are matched by their id or name).
+- **In the activity log.** What was opened, closed or changed in its appearance, by whom.
 
-Without a single plan, every extension is open where it fits the game, with its usual limits. An extension that does not say which games it fits is open
+Without a single choice, every extension is open where it fits the game, with its usual limits. An extension that does not say which games it fits is open
 everywhere until you close it.
+
+Open and closed always count. Name, icon, order, place and hiding need a theme that reads them: [docs/for-extensions.md](docs/for-extensions.md) says how,
+and the page of Plans tells you when your theme does not.
 
 ## Every feature in pictures
 
-### Make the plans of an extension
+### Choose in the table
 
-Open an extension and give a plan a name, its eggs and how much they get. Each plan is automatic, open or closed.
+A press changes a cell; an accent border marks what you chose. Nothing counts before you save.
 
-![Two plans of Web Domains: a small one with one domain and a large one with ten](art/plan.webp)
+![Two extensions closed for one egg, and the bar to save](art/choose.webp)
 
-### Choose eggs by search and by game
+### Say how each appears
 
-Search for eggs or games, and take all eggs of a game with one tick. An egg that another plan already has says so.
+Drag the lines or move them with the arrow keys. Beside them stands the menu as people will see it.
 
-![The list of eggs, searched for Source games](art/choose.webp)
+![The place of a game: tabs, entries, and the menu beside them](art/place.webp)
 
-### Make an exception for one server
+### Name, icon, place, and who sees it
 
-A server named here follows only what you set for it, not the plan of its egg.
+![The settings of one extension on Rust servers](art/appearance.webp)
 
-![An exception for the server Racing: five web domains](art/exception.webp)
+### Suggest for all eggs
 
-### Take a change back
+A new egg gets by itself what is made for its game; Plans recognises the game, and you can correct it on the place of the egg or on the egg's own page.
+The suggestions are about the rest: what is open where it makes no sense, and what is rarely needed. You take what you like.
 
-After saving, the last change can be undone with one press.
+![The suggestions, each with a tick](art/suggest.webp)
 
-![A bar that says the last change is saved, with a button to undo it](art/undo.webp)
+### Look up a server, and give it something of its own
 
-### One plan for several extensions
+![The list of servers](art/servers.webp)
 
-Choose the eggs once, tick the extensions and save. Extensions that are not made for these games say so.
+### Set how much an egg gets
 
-![A new plan named Shooters for four eggs and three extensions](art/many.webp)
+Under "Plans and limits": a plan has a name, its eggs and its limits.
 
-### Let Plans suggest
+![Web Domains: a plan with ten domains for one egg, and what all other eggs get](art/plan.webp)
 
-One plan for each game found on your panel. You see what would be saved before anything is.
+### Two administrators at once
 
-![The suggestion, with the extensions and the games each one is made for](art/suggest.webp)
+Changes to different things are put together. Where both changed the same, you are asked.
 
-### See what an egg gets
+![The question, with what both changed](art/both.webp)
 
-Every egg with its recognised game, which you can correct, and what it gets from each extension.
-
-![The egg Sponge: recognised as Minecraft, and each extension open or closed for it](art/eggs.webp)
-
-### Look up a server
-
-For one server, each extension says whether it is open and why, in words.
-
-![The server Rust Island: each extension with its reason](art/look.webp)
-
-### Correct the game on the egg itself
-
-The page of an egg has the same choice, for when an egg is recognised wrongly.
-
-![The field "Game (for Plans)" on the page of an egg](art/egg.webp)
-
-### Move your plans to another panel
-
-Download everything as one file and read it on another panel. Eggs are matched by their id or name.
+### Move everything to another panel
 
 ![The dialog to export and import](art/file.webp)
 
 ### In Arabic and on a phone
 
-<img src="art/arabic.webp" width="66%" alt="The list of extensions in Arabic, from right to left"> <img src="art/phone.webp" width="26%" alt="The page on a phone">
+<img src="art/arabic.webp" width="66%" alt="The table in Arabic, from right to left"> <img src="art/phone.webp" width="26%" alt="One game on a phone, in Arabic">
+
+## Hidden is not closed
+
+Hidden only leaves the menu and the search: whoever has the address still gets in. The same goes for who sees it. To refuse, choose closed.
 
 ## Closed means closed
 
@@ -106,10 +100,11 @@ English unless the extension [Languages](https://github.com/byteprinthq/language
 
 ## Rights
 
-The page is for administrators of the panel. People with servers never see it; their browser only learns the ids of the extensions that are closed
-on a server they may see. A change to a server's exception is written into that server's activity log.
+The page is for administrators of the panel. People with servers never see it; for a server
+they may see, their browser learns which extensions are closed or hidden there, and the names, icons and order you gave the others. A change for one server
+is written into that server's activity log.
 
-Servers made out of another one with [Splitter](https://github.com/byteprinthq/splitter) follow the exceptions of the server they came from,
+Servers made out of another one with [Splitter](https://github.com/byteprinthq/splitter) follow the exceptions and the appearance of the server they came from,
 until they get their own. Each of them counts for itself.
 
 ## What leaves your panel
@@ -121,7 +116,9 @@ Nothing.
 - Games are recognised from what an egg starts, its image and its name. An egg nobody knows is "Not recognised": only extensions made for every game
   are open there, until you say what it is.
 - Plans only takes away. A person without the right for a page does not get it because a plan is open.
-- Two administrators: saving over a change somebody else made is refused, and what you typed stays.
+- Under "Plans and limits", saving over a change somebody else made is refused, and what you typed stays.
+- An own order takes the place of the usual one as a whole; extensions installed later come behind it.
+- Icons are those the panel has; there are no pictures of your own.
 
 ## Remove it
 

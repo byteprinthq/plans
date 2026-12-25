@@ -66,6 +66,20 @@ export default function Extension({ data, extension, onBack, onDirty, onSaved }:
         const wrong = level.mode === 'open' ? data.eggs.filter((egg) => eggs.includes(egg.id) && !fits(extension, egg.game)) : [];
         return wrong.length ? <Alert type='warning'>{t('may_not_work', { eggs: list(wrong.map((egg) => egg.name), locale) })}</Alert> : null;
     };
+    /** The table can say something else than the plan: said here, with the way back to the plan. */
+    const tabled = (eggs: number[], games = false) => {
+        const set1 = eggs.filter((egg) => book.modes.eggs[egg]);
+        const set2 = games ? Object.keys(book.modes.games) : [];
+        if (!set1.length && !set2.length) return null;
+        const names = [...set2.map((game) => t(`game_${game}`)), ...data.eggs.filter((egg) => set1.includes(egg.id)).map((egg) => egg.name)];
+        const follow = () => set({ modes: { games: games ? {} : book.modes.games, eggs: Object.fromEntries(Object.entries(book.modes.eggs).filter(([egg]) => !set1.includes(Number(egg)))) } });
+        return (
+            <p className='plansx-quiet plansx:text-sm'>
+                {t('tabled', { names: list(names, locale) })}{' '}
+                <button type='button' className='plansx-link' onClick={follow}>{t('tabled_follow')}</button>
+            </p>
+        );
+    };
     const others = data.extensions.filter((one) => one.id !== extension.id && bookOf(data, one.id).plans.length > 0);
     const takeFrom = (id: string) => {
         let next = book;
@@ -118,7 +132,8 @@ export default function Extension({ data, extension, onBack, onDirty, onSaved }:
                         </div>
                         <Modes label={t('availability')} value={one.mode} onChange={(mode) => plan(one.id, { mode })} />
                         {warning(one, one.eggs)}
-                        {one.mode !== 'closed' && <Limits extension={extension} values={one.limits} onChange={(limits) => plan(one.id, { limits })} />}
+                        {tabled(one.eggs)}
+                        {(one.mode !== 'closed' || one.eggs.some((egg) => book.modes.eggs[egg])) && <Limits extension={extension} values={one.limits} onChange={(limits) => plan(one.id, { limits })} />}
                     </div>
                 </Card>
             ))}
@@ -139,7 +154,8 @@ export default function Extension({ data, extension, onBack, onDirty, onSaved }:
                     <Quiet>{t('rest_about', { count: free.length })}</Quiet>
                     <Modes label={t('availability')} value={book.rest.mode} onChange={(mode) => set({ rest: { ...book.rest, mode } })} />
                     {warning(book.rest, free.map((egg) => egg.id))}
-                    {book.rest.mode !== 'closed' && <Limits extension={extension} values={book.rest.limits} onChange={(limits) => set({ rest: { ...book.rest, limits } })} />}
+                    {tabled(free.map((egg) => egg.id), true)}
+                    {(book.rest.mode !== 'closed' || Object.keys(book.modes.games).length > 0 || free.some((egg) => book.modes.eggs[egg.id])) && <Limits extension={extension} values={book.rest.limits} onChange={(limits) => set({ rest: { ...book.rest, limits } })} />}
                 </div>
             </Card>
 

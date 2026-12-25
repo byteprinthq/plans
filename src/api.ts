@@ -1,5 +1,5 @@
 import { http } from '@pterodactyl/sdk';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 export const address = '/api/admin/extensions/plans';
 export const GAMES = '@games';
@@ -16,6 +16,9 @@ export interface Extension {
     declares: boolean;
     games: 'all' | string[];
     closing: string | null;
+    /** The entry in the menu of a server; null when it only adds to other pages. */
+    menu: { icon: string | null; order: number } | null;
+    tab: string;
     limits: Record<string, Limit>;
     words: Record<string, string>;
 }
@@ -39,6 +42,22 @@ export interface Book {
     plans: Plan[];
     rest: Level;
     servers: Record<string, Level>;
+    /** What the table says: for single eggs, and for a whole game with the eggs that come later. */
+    modes: { eggs: Record<string, Mode>; games: Record<string, Mode> };
+}
+export type Place = 'tab' | 'entry' | 'search';
+export type Who = 'all' | 'owner' | 'admin';
+/** How one extension appears; a field that is missing is taken from the next wider place. */
+export interface Item {
+    shown?: boolean;
+    names?: Record<string, string>;
+    icon?: string;
+    place?: Place;
+    who?: Who;
+}
+export interface Look {
+    items: Record<string, Item>;
+    order: string[];
 }
 export interface Stored<T = Book> {
     version: number;
@@ -55,7 +74,9 @@ export interface Overview {
     extensions: Extension[];
     eggs: Egg[];
     games: string[];
-    books: Record<string, Stored<Partial<Book> & { games?: Record<string, string> }>>;
+    books: Record<string, Stored<Partial<Book> & Partial<Look> & { games?: Record<string, string> }>>;
+    /** The theme in use; null is the panel's own look. */
+    theme: { name: string; draws: boolean } | null;
     servers: Record<string, Named>;
 }
 export type Changes = Record<string, { version: number; data: unknown }>;
@@ -77,13 +98,17 @@ export const useOverview = (language: string) =>
         refetchOnWindowFocus: false,
     });
 
+/** What is saved right now, not what is remembered. */
+export const fetchOverview = (client: QueryClient, language: string) =>
+    client.fetchQuery({ queryKey: [...key, language], queryFn: async () => (await http.get<Overview>(address, { params: { lang: language } })).data, staleTime: 0 });
+
 export function useReload() {
     const client = useQueryClient();
     return () => client.invalidateQueries({ queryKey: key });
 }
 
 /** Saves all or none, and answers the versions that would undo it. */
-export async function save(books: Changes): Promise<Record<string, number>> {
-    const { data } = await http.put<{ books: Record<string, Stored> }>(`${address}/books`, { books });
+export async function save(books: Changes, how?: 'import'): Promise<Record<string, number>> {
+    const { data } = await http.put<{ books: Record<string, Stored> }>(`${address}/books`, { books, how });
     return Object.fromEntries(Object.entries(data.books).map(([name, book]) => [name, book.version]));
 }

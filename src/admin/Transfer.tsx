@@ -1,6 +1,6 @@
 import { Button, http, toast } from '@pterodactyl/sdk';
 import { useState } from 'react';
-import { address, save, why, type Changes, type Overview } from '../api';
+import { address, save, status, useReload, why, type Changes, type Overview } from '../api';
 import { list, versionOf } from '../logic';
 import { Ask, Quiet } from '../parts';
 import { useWords } from '../words';
@@ -18,6 +18,7 @@ export default function Transfer({ data, onClose, onSaved }: { data: Overview; o
     const [busy, setBusy] = useState(false);
     const [trouble, setTrouble] = useState('');
 
+    const reload = useReload();
     const give = async () => {
         try {
             const { data: all } = await http.get(`${address}/export`);
@@ -53,16 +54,19 @@ export default function Transfer({ data, onClose, onSaved }: { data: Overview; o
         setBusy(true);
         const books: Changes = Object.fromEntries(Object.entries(read.books).map(([name, content]) => [name, { version: versionOf(data, name), data: content }]));
         try {
-            const versions = await save(books);
+            const versions = await save(books, 'import');
             onClose();
             await onSaved(versions);
             return;
         } catch (error) {
             setTrouble(why(error, t('offline')));
+            // Somebody saved meanwhile: said once, and the next press replaces it.
+            if (status(error) === 409) await reload();
         }
         setBusy(false);
     };
-    const names = read ? Object.keys(read.books).filter((name) => name !== '@games').map((name) => data.extensions.find((one) => one.id === name)?.name ?? name) : [];
+    const looks = read ? Object.keys(read.books).filter((name) => name.startsWith('@look')).length : 0;
+    const names = read ? Object.keys(read.books).filter((name) => !name.startsWith('@')).map((name) => data.extensions.find((one) => one.id === name)?.name ?? name) : [];
 
     return (
         <Ask
@@ -93,7 +97,8 @@ export default function Transfer({ data, onClose, onSaved }: { data: Overview; o
             </div>
             {read && (
                 <div role='status' className='plansx:space-y-2 plansx:text-sm'>
-                    <p>{names.length ? t('import_holds', { names: list(names, locale) }) : t('import_nothing')}</p>
+                    <p>{names.length ? t('import_holds', { names: list(names, locale) }) : looks === 0 && t('import_nothing')}</p>
+                    {looks > 0 && <p>{t('import_looks', { count: looks })}</p>}
                     {read.missing.eggs.length > 0 && <Quiet>{t('import_no_eggs', { names: list(read.missing.eggs, locale) })}</Quiet>}
                     {read.missing.extensions.length > 0 && <Quiet>{t('import_no_extensions', { names: list(read.missing.extensions, locale) })}</Quiet>}
                     {read.missing.servers > 0 && <Quiet>{t('import_no_servers', { count: read.missing.servers })}</Quiet>}

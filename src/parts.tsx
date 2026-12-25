@@ -1,6 +1,7 @@
 import { Button, Checkbox, Dialog, Input, Switch } from '@pterodactyl/sdk';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import type { Egg, Extension, Mode, Value } from './api';
+import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import type { Egg, Extension, Level, Mode, Value } from './api';
+import { list } from './logic';
 import { useWords } from './words';
 
 export const Dot = ({ on }: { on: boolean }) => <span aria-hidden className={`plansx-dot ${on ? 'plansx-dot-open' : 'plansx-dot-closed'}`} />;
@@ -152,6 +153,9 @@ export function Modes({ value, onChange, label }: { value: Mode; onChange: (mode
     );
 }
 
+/** Many extensions explain in their own words already what stands for no limit. */
+const saysIt = (help: string | undefined, none: number) => new RegExp(`(^|\\D)${none}(\\D|$)`).test(help ?? '');
+
 /** The limits of one extension as form fields. Only what was touched is stored; the rest follows plans.json. */
 export function Limits({ extension, values, onChange }: { extension: Extension; values: Record<string, Value>; onChange: (values: Record<string, Value>) => void }) {
     const { t } = useWords();
@@ -208,12 +212,35 @@ export function Limits({ extension, values, onChange }: { extension: Extension; 
                             onChange={(event) => set(event.target.value === '' ? Number.NaN : Number(event.target.value))}
                         />
                         <p id={hint} className={`plansx:mt-1 plansx:text-sm ${wrong ? 'plansx-wrong' : 'plansx-quiet'}`}>
-                            {wrong ? t('range', { min: limit.min, max: limit.max }) : [help, limit.none !== null ? t('none_means', { value: limit.none }) : ''].filter(Boolean).join(' ')}
+                            {wrong ? t('range', { min: limit.min, max: limit.max }) : [help, limit.none !== null && !saysIt(help, limit.none) ? t('none_means', { value: limit.none }) : ''].filter(Boolean).join(' ')}
                         </p>
                     </div>
                 );
             })}
         </div>
+    );
+}
+
+/** What a level says about each limit, to read only. */
+export function Values({ extension, level }: { extension: Extension; level: Level }) {
+    const { t, locale } = useWords();
+    const say = (key: string) => {
+        const limit = extension.limits[key]!;
+        const set = level.limits[key] ?? limit.default;
+        if (limit.type === 'switch') return set ? t('yes') : t('no');
+        if (limit.type === 'choices') return list((set as string[]).map((one) => extension.words[`${key}.${one}`] ?? one), locale) || t('nothing');
+        return limit.none === set ? t('no_limit') : `${set}${limit.unit ? ` ${limit.unit}` : ''}`;
+    };
+    if (!Object.keys(extension.limits).length) return null;
+    return (
+        <dl className='plansx-values'>
+            {Object.keys(extension.limits).map((key) => (
+                <div key={key}>
+                    <dt className='plansx-quiet'>{extension.words[key] ?? key}</dt>
+                    <dd className='plansx:tabular-nums'><bdi>{say(key)}</bdi></dd>
+                </div>
+            ))}
+        </dl>
     );
 }
 
@@ -223,3 +250,31 @@ export const sound = (extension: Extension, values: Record<string, Value>) =>
         const limit = extension.limits[key];
         return !limit || limit.type !== 'number' || (Number.isInteger(value) && (value as number) >= limit.min && (value as number) <= limit.max);
     });
+
+/** Whether the window is at least this wide. */
+export function useWide(from: number): boolean {
+    const query = `(min-width: ${from}px)`;
+    return useSyncExternalStore((changed) => {
+        const list = matchMedia(query);
+        list.addEventListener('change', changed);
+        return () => list.removeEventListener('change', changed);
+    }, () => matchMedia(query).matches);
+}
+
+/** A few words of which one counts. */
+export function Segments<T extends string>({ label, title, value, all, onChange }: { label: string; title?: string; value: T; all: { id: T; name: string }[]; onChange: (id: T) => void }) {
+    const group = useId();
+    return (
+        <fieldset aria-label={label}>
+            {title && <legend className='plansx-label'>{title}</legend>}
+            <div className='plansx-segments'>
+                {all.map((one) => (
+                    <label key={one.id} className='plansx-segment' data-on={one.id === value || undefined}>
+                        <input type='radio' name={group} className='plansx:sr-only' checked={one.id === value} onChange={() => onChange(one.id)} />
+                        {one.name}
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}

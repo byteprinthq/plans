@@ -6,9 +6,11 @@ declare(strict_types=1);
 require __DIR__.'/../php/Game.php';
 require __DIR__.'/../php/Plans.php';
 require __DIR__.'/../php/Catalog.php';
+require __DIR__.'/../php/Looks.php';
 
 use Plans\Catalog;
 use Plans\Game;
+use Plans\Looks;
 use Plans\Plans;
 
 $wrong = $asked = 0;
@@ -166,6 +168,41 @@ $of = ['servers' => [7 => ['mode' => 'closed'], 9 => ['mode' => 'open']]];
 $is('a part of a closed server', false, Plans::choose($of, 'all', 'rust', 1, [8, 7])['open']);
 $is('a part with its own exception', true, Plans::choose($of, 'all', 'rust', 1, [9, 7])['open']);
 $is('a part of a server without one', 'rest', Plans::choose($of, 'all', 'rust', 1, [8, 6])['reason']);
+
+// The table: an egg by itself beats its plan, a plan beats what is said for the game, the game beats "all other eggs"; an exception beats all
+$table = ['plans' => [['id' => 'a', 'name' => 'A', 'eggs' => [1], 'mode' => 'closed', 'limits' => ['names' => 3]]], 'rest' => ['mode' => 'auto', 'limits' => ['names' => 1]],
+    'servers' => [7 => ['mode' => 'closed', 'limits' => []]], 'modes' => ['eggs' => [1 => 'open', 2 => 'closed'], 'games' => ['rust' => 'closed', 'other' => 'open']]];
+$of = fn (int $egg, int $server, string $game) => Plans::choose($table, 'all', $game, $egg, $server);
+$is('an egg beats its plan and keeps the limits of it', [true, 'egg', ['names' => 3]], [$of(1, 1, 'rust')['open'], $of(1, 1, 'rust')['reason'], $of(1, 1, 'rust')['stored']]);
+$is('an egg without a plan', [false, 'egg', ['names' => 1]], [$of(2, 1, 'valheim')['open'], $of(2, 1, 'valheim')['reason'], $of(2, 1, 'valheim')['stored']]);
+$is('a new egg of a closed game', [false, 'game'], [$of(50, 1, 'rust')['open'], $of(50, 1, 'rust')['reason']]);
+$is('a game nobody recognised, opened', true, Plans::choose($table, ['rust'], 'other', 50, 1)['open']);
+$is('an exception beats the table', [false, 'exception'], [$of(1, 7, 'rust')['open'], $of(1, 7, 'rust')['reason']]);
+foreach ([['modes' => 'x'], ['modes' => ['eggs' => 5]], ['modes' => ['eggs' => [1 => 'maybe']]], ['modes' => ['games' => ['rust' => ['a']]]]] as $junk) {
+    $is('broken table: open', true, @Plans::choose($junk, 'all', 'rust', 1, 1)['open']);
+}
+
+// Appearance
+$is('names of documents', [['', ''], ['g', 'rust'], ['e', '12'], ['s', '5'], null, null, null, null, null], array_map(Looks::about(...), ['@look', '@look:g:rust', '@look:e:12', '@look:s:5', '@look:g:chess', '@look:e:0', '@look:e:1x', "@look:e:1\n", '@games']));
+$is('a broken document', [[], [], [], []], array_map(Looks::clean(...), ['x', null, ['items' => 5, 'order' => 'x'], ['items' => ['files' => ['shown' => 'no', 'icon' => '../x', 'place' => 'cellar', 'who' => 'me', 'names' => ['en' => '', 'xx' => 'A']], 'Bad Id' => ['shown' => false]], 'order' => [5, null]]]));
+$is('markup is a name like another', true, Looks::name('<b onclick="x">Files</b>'));
+foreach (['', ' a', "a\nb", "a\u{202E}b", str_repeat('x', 41), 5, null, "\xff"] as $bad) {
+    $is('no name: '.json_encode($bad, JSON_PARTIAL_OUTPUT_ON_ERROR), false, Looks::name($bad));
+}
+$ext = fn (string $id, array|string $games, int $order): array => ['games' => $games, 'tab' => Looks::tab($id, null), 'menu' => ['icon' => 'x', 'order' => $order]];
+$cat = ['config' => $ext('config', ['rust'], 40), 'files' => $ext('files', 'all', 41), 'players' => $ext('players', ['rust'], 42), 'rusttools' => $ext('rusttools', ['rust'], 46), 'seasons' => ['games' => 'all', 'tab' => 'more', 'menu' => null], 'trash' => $ext('trash', 'all', 50)];
+$ids = fn (array $menu): string => implode(' ', array_map(fn (array $one): string => $one['id'].':'.$one['place'], $menu['items'])).' | '.implode(' ', $menu['hidden']);
+$menu = fn (array $levels, string $game = 'rust', string $who = 'all', string $language = 'de') => Looks::resolve($cat, $levels, $game, $who, $language);
+$is('the usual menu', 'rusttools:tab config:tab players:tab files:entry trash:entry | ', $ids($menu([])));
+$is('without a game no tabs', 'config:entry files:entry players:entry rusttools:entry trash:entry | ', $ids($menu([], 'other')));
+$is('hidden', 'rusttools:tab config:tab players:tab files:entry | trash', $ids($menu([['items' => ['trash' => ['shown' => false]]]])));
+$is('the nearest wins', 'rusttools:tab config:tab players:tab files:entry trash:entry | ', $ids($menu([['items' => ['trash' => ['shown' => true]]], ['items' => ['trash' => ['shown' => false]]]])));
+foreach (['all' => 'config files', 'owner' => 'config', 'admin' => ''] as $viewer => $gone) {
+    $is("who sees: $viewer", $gone, implode(' ', $menu([['items' => ['files' => ['who' => 'owner'], 'config' => ['who' => 'admin']]]], 'rust', $viewer)['hidden']));
+}
+$is('field by field', ['id' => 'files', 'place' => 'search', 'name' => 'Dateien', 'icon' => 'folder'], $menu([['items' => ['files' => ['icon' => 'folder']]], ['items' => ['files' => ['names' => ['de' => 'Dateien'], 'icon' => 'x', 'place' => 'search']]]])['items'][4]);
+$is('another language keeps its name', false, isset($menu([['items' => ['files' => ['names' => ['de' => 'Dateien']]]]], 'rust', 'all', 'en')['items'][3]['name']));
+$is('an own order, new ones behind', ['players:tab rusttools:tab config:tab trash:entry files:entry | ', true], [$ids($menu([['order' => ['trash', 'gone', 'players']]])), $menu([['order' => ['trash', 'gone', 'players']]])['sorted']]);
 
 echo "$asked asked, $wrong wrong, ".count($eggs)." eggs\n";
 exit($wrong ? 1 : 0);

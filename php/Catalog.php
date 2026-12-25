@@ -6,6 +6,7 @@ namespace Plans;
 
 use Pterodactyl\Services\Extensions\ExtensionManifest;
 use Pterodactyl\Services\Extensions\ExtensionRepository;
+use Pterodactyl\Services\Themes\ThemeRepository;
 
 /** The enabled extensions that have something to say per game: a page on servers, or a plans.json. */
 final class Catalog
@@ -30,11 +31,13 @@ final class Catalog
             $closing = $file['closing'] ?? null;
             $all[$id] = [
                 'id' => $id,
-                'name' => $manifest->name,
+                'name' => self::entry($pages)['nav']['label'] ?? $manifest->name,
                 'description' => $manifest->description,
                 'version' => $manifest->version,
                 'declares' => $file !== null,
                 'games' => $games === [] ? 'all' : $games,
+                'tab' => Looks::tab((string) $id, $file['tab'] ?? null),
+                'menu' => self::menu($pages),
                 'closing' => is_string($closing) && preg_match(self::CHOICE, $closing) ? $closing : null,
                 'limits' => self::limits($file['limits'] ?? []),
             ];
@@ -42,6 +45,47 @@ final class Catalog
         ksort($all);
 
         return $all;
+    }
+
+    /**
+     * The entry in the menu of a server; null when it only adds to other pages.
+     *
+     * @param  list<array<string, mixed>>  $pages
+     * @return array{icon: ?string, order: int}|null
+     */
+    private static function menu(array $pages): ?array
+    {
+        $nav = self::entry($pages)['nav'] ?? null;
+
+        return $nav === null ? null : ['icon' => is_string($nav['icon'] ?? null) ? $nav['icon'] : null, 'order' => is_int($nav['order'] ?? null) ? $nav['order'] : 100];
+    }
+
+    /**
+     * The first page of a server with an entry in its menu.
+     *
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, mixed>|null
+     */
+    private static function entry(array $pages): ?array
+    {
+        return array_find($pages, static fn (array $page): bool => is_array($page['nav'] ?? null));
+    }
+
+    /** Whether the theme in use draws what is chosen here, and its name; null for the panel's own look. */
+    public static function theme(): ?array
+    {
+        // Installed is not in use: the owner may have gone back to the panel's own look, and the theme waits.
+        $enabled = app(ExtensionRepository::class)->enabled();
+        $used = $enabled->get(app(ThemeRepository::class)->active());
+        $name = $used?->name;
+        for ($seen = []; $used?->theme !== null && ! isset($seen[$used->id]); $used = $enabled->get($used->theme->extends)) {
+            $seen[$used->id] = true;
+            if ((self::file($used)['appearance'] ?? null) === 1) {
+                return ['name' => $name, 'draws' => true];
+            }
+        }
+
+        return $name === null ? null : ['name' => $name, 'draws' => false];
     }
 
     /** @return array<string, mixed>|null */
@@ -142,6 +186,7 @@ final class Catalog
             return [];
         }
         $words = [];
+        $page = self::entry(array_values(array_filter($manifest->screens, fn (mixed $screen): bool => is_array($screen) && ($screen['area'] ?? null) === 'server')))['id'] ?? null;
         foreach (array_unique(['en', $language === 'zh' ? 'zh-Hans' : $language]) as $one) {
             foreach (['plans', 'ui'] as $group) {
                 $path = $manifest->path('resources', 'lang', $one, $group.'.php');
@@ -150,11 +195,19 @@ final class Catalog
                     continue;
                 }
                 // Of the page words only the name in the menu is wanted.
-                $found = $group === 'ui' ? (is_string($found['menu'] ?? null) ? ['menu' => $found['menu']] : []) : array_filter($found, is_string(...));
+                $found = $group === 'ui' ? array_filter(['menu' => self::called($found['menu'] ?? null, $page)]) : array_filter($found, is_string(...));
                 $words = [...$words, ...$found];
             }
         }
 
         return $words;
+    }
+
+    /** The name in the menu: one word for all pages, or one for each page by its id. */
+    private static function called(mixed $menu, mixed $page): ?string
+    {
+        $name = is_array($menu) ? ($menu[(string) $page] ?? array_values(array_filter($menu, is_string(...)))[0] ?? null) : $menu;
+
+        return is_string($name) && $name !== '' ? $name : null;
     }
 }

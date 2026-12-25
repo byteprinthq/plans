@@ -53,9 +53,6 @@ $ask = function (?User $user, string $method, string $path, array $body = []) us
 };
 
 $admin = User::query()->where('root_admin', true)->orderBy('id')->firstOrFail();
-$lobby = Server::query()->where('name', 'Lobby')->firstOrFail();
-$survival = Server::query()->where('name', 'Survival')->firstOrFail();
-$owner = $lobby->user;
 $person = function (string $name): User {
     User::query()->where('username', $name)->delete();
 
@@ -63,12 +60,32 @@ $person = function (string $name): User {
 };
 $sub = $person('plans-sub');
 $stranger = $person('plans-stranger');
-Subuser::query()->forceCreate(['user_id' => $sub->id, 'server_id' => $lobby->id, 'permissions' => ['websocket.connect']]);
+$owner = $person('plans-owner');
+// Eggs and servers of its own; the rows only, no node hears of them.
+$template = Server::query()->with('egg')->firstOrFail();
+$own = [];
+$make = function (string $name, User $user) use ($template, &$own): Server {
+    $uuid = (string) Illuminate\Support\Str::uuid();
+    $egg = $template->egg->replicate(['uuid'])->forceFill(['uuid' => $uuid, 'name' => $name.' egg']);
+    $egg->saveQuietly();
+    $place = DB::table('allocations')->insertGetId(['node_id' => $template->node_id, 'ip' => '192.0.2.1', 'port' => 40000 + random_int(0, 9999)]);
+    $server = $template->replicate(['uuid', 'uuidShort'])->forceFill(['uuid' => $uuid, 'uuidShort' => substr($uuid, 0, 8), 'external_id' => null, 'name' => $name, 'status' => null, 'owner_id' => $user->id, 'egg_id' => $egg->id, 'allocation_id' => $place]);
+    $server->unsetRelations()->saveQuietly();
+    $own[] = [$server->id, $egg->id, $place];
 
-$kept = DB::table('plansx_books')->get()->map(fn ($row) => (array) $row)->all();
-DB::table('plansx_books')->delete();
+    return $server->fresh();
+};
+$lobby = $make('Planslobby', $owner);
+$survival = $make('Planssurvival', $admin);
+Subuser::withoutEvents(fn () => Subuser::query()->forceCreate(['user_id' => $sub->id, 'server_id' => $lobby->id, 'permissions' => ['websocket.connect']]));
+
+// Only what is about the stand-in and the games of these two eggs: what others decided on this panel stays as it is.
+$mine = ['plansdummy', '@games'];
+$kept = DB::table('plansx_books')->whereIn('name', $mine)->get()->map(fn ($row) => (array) $row)->all();
+DB::table('plansx_books')->whereIn('name', $mine)->delete();
 Books::changed();
 
+$games = json_decode((string) (collect($kept)->firstWhere('name', '@games')['data'] ?? '{}'), true)['games'] ?? [];
 $admins = '/api/admin/extensions/plans';
 $here = fn (Server $s) => "/api/client/servers/{$s->uuid}/extensions/plans/here";
 $dummy = fn (Server $s) => "/api/client/servers/{$s->uuid}/extensions/plansdummy";
@@ -83,7 +100,7 @@ $egg = $lobby->egg_id;
 try {
     $is('the stand-in is installed', true, app(Pterodactyl\Services\Extensions\ExtensionRepository::class)->enabled()->has('plansdummy'));
     // The egg of the test servers is not recognised by itself or is: say what it is.
-    $is('set the game', 200, $put('@games', ['games' => [$egg => 'minecraft-java', $survival->egg_id => 'minecraft-java']]));
+    $is('set the game', 200, $put('@games', ['games' => [$egg => 'minecraft-java', $survival->egg_id => 'minecraft-java'] + $games]));
 
     // here, and the page routes of another extension
     foreach (['administrator' => [$admin, 200], 'owner' => [$owner, 200], 'subuser' => [$sub, 200], 'stranger' => [$stranger, 404], 'guest' => [null, 401]] as $who => [$user, $want]) {
@@ -118,12 +135,11 @@ try {
     $ask($owner, 'GET', $dummy($survival));
     $is('a server of another owner is none of theirs', 404, $ask($owner, 'GET', $dummy($survival)));
     $is('the activity of the server says it', true, ActivityLog::query()->where('event', 'server:plans.changed')->whereHas('subjects', fn ($q) => $q->where('subject_id', $lobby->id))->exists());
-    $ask($admin, 'GET', "$admins/look/{$lobby->id}");
-    $answer = collect($data['answers'])->firstWhere('id', 'plansdummy');
-    $is('look up: exception', ['exception', true, 9], [$answer['reason'], $answer['open'], $answer['limits']['names']]);
+    $answer = Plans\Plans::decide('plansdummy', $lobby->fresh());
+    $is('decided by the exception', ['exception', true, 9], [$answer['reason'], $answer['open'], $answer['stored']['names']]);
 
     // every admin route, everybody
-    $routes = [['GET', $admins, []], ['PUT', "$admins/books", ['books' => []]], ['POST', "$admins/undo", ['versions' => []]], ['GET', "$admins/servers", []], ['GET', "$admins/look/{$lobby->id}", []], ['GET', "$admins/export", []], ['POST', "$admins/import", []]];
+    $routes = [['GET', $admins, []], ['PUT', "$admins/books", ['books' => []]], ['POST', "$admins/undo", ['versions' => []]], ['GET', "$admins/servers", []], ['GET', "$admins/export", []], ['POST', "$admins/import", []]];
     foreach ($routes as [$method, $path, $body]) {
         foreach (['owner' => [$owner, 403], 'subuser' => [$sub, 403], 'stranger' => [$stranger, 403], 'guest' => [null, 401]] as $who => [$user, $want]) {
             $is("$method $path as $who", $want, $ask($user, $method, $path, $body));
@@ -131,12 +147,25 @@ try {
         $got = $ask($admin, $method, $path, $body);
         $is("$method $path as administrator answers", true, $got === 200 || $got === 422);
     }
-    $is('nothing to look up', 404, $ask($admin, 'GET', "$admins/look/999999"));
     $ask($admin, 'GET', "$admins/servers", ['q' => '%']);
     $is('a percent sign is a percent sign', 0, count($data['servers']));
-    $ask($admin, 'GET', "$admins/servers", ['q' => 'Lob']);
-    $is('server search', 'Lobby', $data['servers'][0]['name'] ?? null);
-    $ask($admin, 'GET', $admins, ['lang' => 'ar']);
+    $ask($admin, 'GET', "$admins/servers", ['q' => 'Planslob']);
+    $is('server search', 'Planslobby', $data['servers'][0]['name'] ?? null);
+    // Every name in the table is the one of the entry in the menu, also where an extension has a word for each of its pages.
+    foreach (['en', 'ar'] as $lang) {
+        $ask($admin, 'GET', $admins, ['lang' => $lang]);
+        foreach ($app->make(Pterodactyl\Services\Extensions\ExtensionRepository::class)->enabled() as $id => $manifest) {
+            $page = collect($manifest->screens)->first(fn ($screen) => ($screen['area'] ?? '') === 'server' && isset($screen['nav']));
+            $here = collect($data['extensions'])->firstWhere('id', $id);
+            if ($page !== null && $here !== null) {
+                $words = is_file($file = $manifest->path('resources', 'lang', $lang, 'ui.php')) ? (require $file)['menu'] ?? null : null;
+                if (is_array($words) && ! isset($words[$page['id']])) {
+                    continue; // No word for this page in this extension: the menu then shows the English one.
+                }
+                $is("name of $id in $lang", (is_array($words) ? $words[$page['id']] : $words) ?? $page['nav']['label'], $here['name']);
+            }
+        }
+    }
     $one = collect($data['extensions'])->firstWhere('id', 'plansdummy');
     $is('words of the stand-in', true, isset($one['words']['names']) && $one['declares'] && $one['games'] === ['minecraft-java']);
     $is('words of no language', 200, $ask($admin, 'GET', $admins, ['lang' => '../../etc']));
@@ -227,12 +256,19 @@ try {
         $is("broken ($what): overview", 200, $ask($admin, 'GET', $admins));
     }
 } finally {
-    DB::table('plansx_books')->delete();
+    DB::table('plansx_books')->whereIn('name', $mine)->delete();
     foreach ($kept as $row) {
         DB::table('plansx_books')->insert($row);
     }
     Books::changed();
     Subuser::query()->where('user_id', $sub->id)->delete();
+    foreach ($own as [$server, $egg, $place]) {
+        DB::table('plansx_books')->whereIn('name', ["@look:s:$server", "@look:e:$egg"])->delete();
+        DB::table('servers')->where('id', $server)->delete();
+        DB::table('allocations')->where('id', $place)->delete();
+        DB::table('eggs')->where('id', $egg)->delete();
+    }
+    $owner->delete();
     $sub->delete();
     $stranger->delete();
 }

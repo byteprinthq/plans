@@ -27,6 +27,9 @@ const aside = (say: (key: string, values?: Values) => string, key: string, value
  * With any language but English the panel asks for two languages in one request ("de+en"), and its own route refuses that.
  * Nothing is loaded then and people would read the names of the words. In that case they are asked for one language at a time.
  */
+/** What stands between the things of a list. */
+const commas: Record<string, string> = { ar: '، ', 'zh-Hans': '、' };
+
 export function useWords() {
     const { t, locale, ready } = useExtensionTranslation('ui');
     const missing = t('title') === 'title';
@@ -48,5 +51,5 @@ export function useWords() {
     });
     const say = missing ? (key: string, values?: Values) => fill(data, key, values, locale) : t;
     const rtl = language === 'ar';
-    return { silent: missing && !data, locale, dir: rtl ? ('rtl' as const) : ('ltr' as const), t: rtl ? (key: string, values?: Values) => aside(say, key, values) : say };
+    return { silent: missing && !data, locale, comma: commas[language] ?? ', ', dir: rtl ? ('rtl' as const) : ('ltr' as const), t: rtl ? (key: string, values?: Values) => aside(say, key, values) : say };
 }

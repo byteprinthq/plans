@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * What the owner decided, one document per extension and one for the corrected games. Each is saved as a whole, and only over the version
+ * What the owner decided, one document per extension, one for the corrected games and one for each place that has a look of its own (see Looks). Each is saved as a whole, and only over the version
  * the form was opened with, so that two people cannot undo each other without knowing and an egg is never in two plans of one extension.
  */
 final class Books
@@ -22,7 +22,7 @@ final class Books
     {
         $all = [];
         foreach (DB::table('plansx_books')->get(['name', 'version', 'data', 'previous']) as $row) {
-            $all[$row->name] = ['version' => (int) $row->version, 'data' => self::read($row->data), 'previous' => $row->previous !== null];
+            $all[$row->name] = ['version' => (int) $row->version, 'data' => self::read($row->data, $row->name), 'previous' => $row->previous !== null];
         }
 
         return $all;
@@ -82,6 +82,16 @@ final class Books
         self::changed();
     }
 
+    /** The egg or server a document was about does not exist any more. An egg changes what is remembered in any case. */
+    public static function gone(string $name, bool $always = true): void
+    {
+        // Deleting an egg or a server must go on whatever is wrong here.
+        $had = rescue(static fn (): int => DB::table('plansx_books')->where('name', $name)->delete(), 0);
+        if ($had > 0 || $always) {
+            self::changed();
+        }
+    }
+
     /** Only after the change is written: whoever reads in between keeps the old name of the cache. */
     public static function changed(): void
     {
@@ -93,11 +103,14 @@ final class Books
      *
      * @return array<string, mixed>
      */
-    public static function read(string $text): array
+    public static function read(string $text, string $name = ''): array
     {
         $data = json_decode($text, true);
         if (! is_array($data)) {
             return [];
+        }
+        if (str_starts_with($name, Looks::EVERYWHERE)) {
+            return Looks::clean($data);
         }
         $out = [];
         $level = static fn (array $one): array => [
@@ -117,6 +130,12 @@ final class Books
         }
         if (is_array($data['rest'] ?? null)) {
             $out['rest'] = $level($data['rest']);
+        }
+        foreach (['eggs', 'games'] as $of) {
+            $modes = array_filter(is_array($data['modes'][$of] ?? null) ? $data['modes'][$of] : [], static fn (mixed $mode): bool => in_array($mode, Plans::MODES, true));
+            if ($modes !== []) {
+                $out['modes'][$of] = $modes;
+            }
         }
         if (is_array($data['servers'] ?? null)) {
             $out['servers'] = array_map($level, array_filter($data['servers'], is_array(...)));

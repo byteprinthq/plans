@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0
+
+- One table of games, eggs and extensions as the first page: automatic, open or closed with a press, for one egg, a game, or all eggs of an extension.
+- How each extension appears, for all servers, a game, an egg or one server: shown or hidden, name in each language, icon, order, place, who sees it.
+- A preview of the menu as a helper, the owner or an administrator sees it.
+- "Suggest for all eggs", "same as another egg", and a yellow dot for what is open but not made for the game.
+- Changes are collected and saved together, with one step back; two administrators' changes are put together, and only the same thing is asked about.
+- Undo, export and import include all of it. Files of 1.0.0 can still be read.
+- The appearance saved for an egg or a server goes when that is deleted.
+- For themes: `\Plans\Plans::appearance($server, $user)` and the same data with every page of a server (docs/for-extensions.md).
+- Plans, limits and exceptions of 1.0.0 stay exactly as they were, and extensions ask as before.
+- The page says whether the theme in use draws the appearance, and only the theme in use: an installed one that waits does not count.
+- Removing Plans, on its own or beside others, no longer ends in an error in the log of the panel
+
 ## 1.0.0
 
 - First version: plans per extension and egg, limits from each extension, exceptions for single servers, suggestions, look up, undo, export and import.

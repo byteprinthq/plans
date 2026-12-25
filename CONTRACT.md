@@ -13,12 +13,15 @@ Four things. Without Plans installed, the extension behaves exactly as before.
 ## plans.json
     { "version": 1,
       "games": ["minecraft-java", "minecraft-bedrock"],   // or "all"
+      "tab": "players",                                   // optional, for a game: what kind of tab it is on the page of the game
       "closing": "stays",                                 // optional: what stays when closed later, key closing.stays
       "limits": {
         "names":  { "type": "number", "min": 0, "max": 100, "default": 1, "unit": "", "none": 0 },  // unit "", MB or GB; none: optional, the value meaning "no limit"
         "kinds":  { "type": "choices", "of": ["plugins", "mods"], "default": ["plugins", "mods"] },
         "wake":   { "type": "switch", "default": true } } }
 (No comments in the real file.) `default` is what the extension does today. `"limits": {}` is fine: then it is only open or closed.
+
+`tab` is overview, settings, players, worlds, mods, version or more. How the owner's menu reaches a theme: [docs/for-extensions.md](docs/for-extensions.md).
 
 Game ids: minecraft-java minecraft-proxy minecraft-bedrock rust ark-se ark-sa palworld cs2 garrysmod source fivem valheim terraria 7dtd zomboid
 satisfactory factorio dayz arma enshrouded vrising unturned conan dst hytale squad scpsl voice bot web database.

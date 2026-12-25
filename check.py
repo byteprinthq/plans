@@ -6,6 +6,7 @@ LANGUAGES = ["en", "ar", "de", "fr", "es", "ru", "zh-Hans"]
 GAMES = ("minecraft-java minecraft-proxy minecraft-bedrock rust ark-se ark-sa palworld cs2 garrysmod source fivem valheim terraria "
          "7dtd zomboid satisfactory factorio dayz arma enshrouded vrising unturned conan dst hytale squad scpsl voice bot web database").split()
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+TABS = ["overview", "settings", "players", "worlds", "mods", "version", "more"]
 UNITS = ["", "MB", "GB"]
 
 
@@ -33,13 +34,17 @@ def check(folder):
         return [f"plans.json: {error}"]
     if not isinstance(data, dict) or data.get("version") != 1:
         return ['plans.json: an object with "version": 1']
-    problems += [f"unknown entry: {key}" for key in data if key not in ("version", "games", "closing", "limits")]
+    problems += [f"unknown entry: {key}" for key in data if key not in ("version", "games", "closing", "limits", "tab", "appearance")]
     games = data.get("games")
     if games not in ("all", ["all"]):
         if not isinstance(games, list) or not games:
             problems.append('games: "all" or a list of game ids')
         else:
             problems += [f"games: unknown game {game}" for game in games if game not in GAMES]
+    if "tab" in data and data["tab"] not in TABS:
+        problems.append("tab: one of " + ", ".join(TABS))
+    if data.get("appearance", 1) != 1:
+        problems.append("appearance: 1, and only for a theme that draws it")
     needed = []
     closing = data.get("closing")
     if closing is not None:
