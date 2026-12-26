@@ -1,17 +1,5 @@
-import { http, useExtensionTranslation } from '@pterodactyl/sdk';
-import { useQuery } from '@tanstack/react-query';
-import { fill, short, type Texts } from './texts';
-
-const NAME = 'ext-plans::ui';
-
-const load = async (language: string): Promise<Texts> => {
-    try {
-        const { data } = await http.get<Record<string, Record<string, Texts>>>('/locales/locale.json', { params: { locale: language, namespace: NAME } });
-        return data[language]?.[NAME] ?? {};
-    } catch {
-        return {};
-    }
-};
+import { short } from './texts';
+import { useExtensionTranslation } from './spoken';
 
 type Values = Record<string, string | number>;
 
@@ -21,35 +9,13 @@ const aside = (say: (key: string, values?: Values) => string, key: string, value
     return `\u2067${say(key, Object.fromEntries(Object.entries(values).map(([name, one]) => [name, typeof one === 'string' && one ? `\u2068${one}\u2069` : one])))}\u2069`;
 };
 
-/**
- * The words of resources/lang/<language>/ui.php. Text for people never stands in the code.
- *
- * With any language but English the panel asks for two languages in one request ("de+en"), and its own route refuses that.
- * Nothing is loaded then and people would read the names of the words. In that case they are asked for one language at a time.
- */
 /** What stands between the things of a list. */
 const commas: Record<string, string> = { ar: '، ', 'zh-Hans': '、' };
 
+/** The words of resources/lang/<language>/ui.php, from the build. Text for people never stands in the code. Nothing is said until they are here. */
 export function useWords() {
-    const { t, locale, ready } = useExtensionTranslation('ui');
-    const missing = t('title') === 'title';
+    const { t: say, locale, ready } = useExtensionTranslation('ui');
     const language = short(locale);
-    const { data } = useQuery({
-        queryKey: ['ext', 'plans', 'words', language],
-        queryFn: async () => {
-            const all = { ...(await load('en')), ...(language === 'en' ? {} : await load(language)) };
-            if (!all.title) throw new Error('No words');
-            return all;
-        },
-        // Not before the panel has tried: until then nothing is said rather than the names of the words.
-        enabled: ready && missing,
-        // Until they are here the page waits. It never shows the names of the words.
-        retry: true,
-        retryDelay: 2500,
-        staleTime: Infinity,
-        gcTime: Infinity,
-    });
-    const say = missing ? (key: string, values?: Values) => fill(data, key, values, locale) : t;
     const rtl = language === 'ar';
-    return { silent: missing && !data, locale, comma: commas[language] ?? ', ', dir: rtl ? ('rtl' as const) : ('ltr' as const), t: rtl ? (key: string, values?: Values) => aside(say, key, values) : say };
+    return { silent: !ready, locale, comma: commas[language] ?? ', ', dir: rtl ? ('rtl' as const) : ('ltr' as const), t: rtl ? (key: string, values?: Values) => aside(say, key, values) : (key: string, values?: Values) => say(key, values) };
 }

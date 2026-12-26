@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Factorio stands on the first tab of the page of a game, like the other tools of a game
+- The words of its pages come with them instead of from the panel, so a page no longer waits for the panel a second time
+
 ## 2.0.1
 
 - Every page of the panel starts faster: the addresses of Plans are only read when somebody asks for them

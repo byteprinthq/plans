@@ -23,7 +23,7 @@ final class Looks
 
     /** Byteprint's own; any other extension says it with "tab" in its plans.json, or is under "more". */
     private const array KNOWN = [
-        'arktools' => 'overview', 'cfxtools' => 'overview', 'rusttools' => 'overview', 'satisfactorytools' => 'overview', 'terraria' => 'overview', 'zomboidtools' => 'overview',
+        'arktools' => 'overview', 'cfxtools' => 'overview', 'rusttools' => 'overview', 'satisfactorytools' => 'overview', 'terraria' => 'overview', 'zomboidtools' => 'overview', 'factorio' => 'overview',
         'config' => 'settings', 'players' => 'players', 'worlds' => 'worlds', 'saves' => 'worlds', 'market' => 'mods', 'versions' => 'version',
     ];
 
