@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3
+
+- Byteprint is called Bloxent now, and its command `byp` is `blx`. Only the name changes: your settings and your data stay as they are
+- The line "Bloxent by Zrzur" stands on every page of this extension and has to stay: without it the extensions of Bloxent stop until it is back. The panel goes on, and nothing is deleted or sent
+- A fingerprint of its own shows that the extension is ours
+
 ## 2.0.2
 
 - Factorio stands on the first tab of the page of a game, like the other tools of a game

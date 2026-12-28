@@ -112,6 +112,16 @@ $look = function (string $when) use ($ask, $is, $fresh, $server, $all, $admin, $
             if ($id === 'cfxtools' || str_ends_with($id, 'tools')) {
                 $told = array_intersect_key($told ?? [], ['fits' => 1]);
             }
+            // Market tells how many updates it knows and Console tools the links of the server, too. Their routes for that are others.
+            if ($id === 'market' && $told !== null) {
+                $new = $said[$id]['new'] ?? null;
+                $is("$when, $who: market counts its updates, and only for who may see it", true, is_int($new) && ($new === 0 || $told['here'] === true));
+                unset($said[$id]['new']);
+            }
+            if ($id === 'commands' && $told !== null) {
+                $is("$when, $who: commands has a list of links", true, is_array($said[$id]['links'] ?? null));
+                unset($said[$id]['links']);
+            }
             $is("$when, $who: $id", $told, $said[$id] ?? 'nothing');
             if (($said[$id]['fits'] ?? $said[$id]['here'] ?? $said[$id]['show'] ?? $said[$id]['on'] ?? false) === true) {
                 $saw[$who][] = $id;

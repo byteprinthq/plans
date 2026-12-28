@@ -61,4 +61,4 @@ tells the owner that the theme in use only follows open and closed.
 
 An extension made for some games (`games` in its `plans.json` is a list) is a tab, unless the owner says otherwise; one made for every game is an entry.
 On a server whose game is `other` there is no page of a game, so everything that would be a tab is an entry. The kind of tab is `"tab"` in `plans.json`,
-one of the seven above. Plans knows the kinds of Byteprint's own extensions; everything else without that line is `more`.
+one of the seven above. Plans knows the kinds of Bloxent's own extensions; everything else without that line is `more`.

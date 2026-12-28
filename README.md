@@ -3,7 +3,7 @@
 You decide, for every egg, which extensions are there and how they appear in the menu, and how much of each. A Rust server does not show "Proxy network";
 a small plan may make one address, a large one ten.
 
-Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
 ![The table: games and eggs down, extensions across, a dot in every cell](art/table.webp)
 
@@ -85,7 +85,7 @@ Hidden only leaves the menu and the search: whoever has the address still gets i
 
 A closed extension loses its menu entry, and every one of its pages' requests on that server is answered with 403, for everybody, administrators
 included. Extensions made to work with Plans hide the entry; an extension of another maker keeps its entry, and opening it is refused.
-One exception: for a game that was described in [Players](https://github.com/byteprinthq/players) itself, an administrator still finds Players in
+One exception: for a game that was described in [Players](https://github.com/bloxent/players) itself, an administrator still finds Players in
 that server's menu, and the page says where to open it.
 What already exists (a backup, an address) stays; only new things are refused. Account pages, scheduled jobs and the like are each extension's own
 to check: those made for Plans do.
@@ -94,20 +94,20 @@ to check: those made for Plans do.
 
 You need Pterodactyl v2.
 
-**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/plans/releases/latest). In the admin area open **Extensions**, press **Install**,
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/bloxent/plans/releases/latest). In the admin area open **Extensions**, press **Install**,
 choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
 
-**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+**With one press.** Our page [Bloxent](https://github.com/bloxent/bloxent#install) in the admin area lists all our extensions, installs and updates them, and goes back when
 you do not like a version. You bring it into the panel once.
 
-**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+**With one line.** [blx](https://github.com/bloxent/bloxent) is our tool for the machine the panel runs on. It installs, updates and takes back:
 
-    byp install https://github.com/byteprinthq/plans
+    blx install https://github.com/bloxent/plans
 
 No other extension needs Plans.
 
 Seven languages: English, Arabic, German, French, Spanish, Russian, Chinese. The panel takes the word in its menu from the package, so that one stays
-English unless the extension [Languages](https://github.com/byteprinthq/languages) is installed.
+English unless the extension [Languages](https://github.com/bloxent/languages) is installed.
 
 ## Rights
 
@@ -115,7 +115,7 @@ The page is for administrators of the panel. People with servers never see it; f
 they may see, their browser learns which extensions are closed or hidden there, and the names, icons and order you gave the others. A change for one server
 is written into that server's activity log.
 
-Servers made out of another one with [Splitter](https://github.com/byteprinthq/splitter) follow the exceptions and the appearance of the server they came from,
+Servers made out of another one with [Splitter](https://github.com/bloxent/splitter) follow the exceptions and the appearance of the server they came from,
 until they get their own. Each of them counts for itself.
 
 ## What leaves your panel
@@ -133,7 +133,7 @@ Nothing.
 
 ## Remove it
 
-    byp remove plans
+    blx remove plans
 
 Every extension then works as before. Remove it while it is switched on: a switched off extension is not told that it is being removed, and its table
 `plansx_books` would stay.
@@ -144,7 +144,7 @@ Every extension then works as before. Remove it while it is switched on: a switc
 
 ## Made by Zrzur
 
-This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+This is part of [Bloxent](https://github.com/bloxent), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
 Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
@@ -158,3 +158,5 @@ Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zr
 - Parts that came from others keep their own licence. They are named in the file.
 
 The source is open to read; it is not "open source" in the sense of the Open Source Initiative, because of the third point.
+
+The line "Bloxent by Zrzur" has to stay visible. Where it is removed or hidden, the extensions of Bloxent stop until it is back. The panel, its servers and its files are not touched, and nothing is sent to us. Other changes to the code are allowed as the license says.
